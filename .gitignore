@@ -1,0 +1,8 @@
+apps-api
+apps-api-bin
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+/data/
+.env

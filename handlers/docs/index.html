@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GFONSECA Apps API · documentação</title>
+<meta name="description" content="API HTTP sobre a suíte de ferramentas do GFONSECA Apps: paste, hook (webhook debugger) e security (scanner). Open source, base do MCP.">
+<meta property="og:title" content="GFONSECA Apps API">
+<meta property="og:description" content="API HTTP + MCP sobre paste, hook e security.">
+<style>
+  :root {
+    --bg: #0b0b1d;
+    --bg-elev: #141432;
+    --fg: #f1f1fb;
+    --fg-dim: #b4b4d8;
+    --accent: #7c3aed;
+    --accent-soft: rgba(124,58,237,.18);
+    --border: rgba(255,255,255,.12);
+    --mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: linear-gradient(180deg, #0b0b1d 0%, #0e0e24 100%);
+    color: var(--fg);
+    font: 15px/1.6 system-ui, -apple-system, Segoe UI, sans-serif;
+    min-height: 100vh;
+  }
+  main { max-width: 820px; margin: 0 auto; padding: 48px 20px 80px; }
+  header { margin-bottom: 36px; }
+  .eyebrow {
+    display: inline-block;
+    font: 600 10.5px/1 var(--mono);
+    letter-spacing: .18em;
+    text-transform: uppercase;
+    color: var(--accent);
+    padding: 6px 10px;
+    border: 1px solid var(--accent);
+    border-radius: 4px;
+    background: var(--accent-soft);
+    margin-bottom: 18px;
+  }
+  h1 { font-size: 34px; line-height: 1.2; margin: 0 0 10px; }
+  .lead { color: var(--fg-dim); font-size: 17px; margin: 0; }
+  h2 {
+    font-size: 20px;
+    margin: 44px 0 14px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--border);
+  }
+  h3 {
+    font-family: var(--mono);
+    font-size: 14px;
+    letter-spacing: .02em;
+    margin: 24px 0 8px;
+  }
+  .verb {
+    display: inline-block;
+    font: 700 11px/1 var(--mono);
+    padding: 4px 8px;
+    border-radius: 3px;
+    margin-right: 8px;
+    letter-spacing: .05em;
+    text-transform: uppercase;
+    vertical-align: 2px;
+  }
+  .verb.get { background: #1e4a8c; color: #b8d4ff; }
+  .verb.post { background: #4a7d28; color: #d6ffb8; }
+  .verb.del { background: #8c1e1e; color: #ffb8b8; }
+  code, pre {
+    font-family: var(--mono);
+    font-size: 13px;
+  }
+  pre {
+    background: var(--bg-elev);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 14px 16px;
+    overflow-x: auto;
+    line-height: 1.55;
+  }
+  p code { background: var(--bg-elev); padding: 1px 6px; border-radius: 3px; color: var(--fg); }
+  .pill {
+    display: inline-block;
+    font: 700 10.5px/1 var(--mono);
+    padding: 4px 8px;
+    border-radius: 3px;
+    letter-spacing: .05em;
+    text-transform: uppercase;
+  }
+  .pill.open { background: #1e5a3a; color: #b8ffcf; }
+  .pill.auth { background: #7a4a0e; color: #ffd9a1; }
+  .foot {
+    margin-top: 48px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+    color: var(--fg-dim);
+    font-size: 13px;
+  }
+  .foot a { color: var(--accent); }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <span class="eyebrow">GFONSECA · apps-api v1</span>
+    <h1>API HTTP sobre a suíte de ferramentas.</h1>
+    <p class="lead">
+      Thin facade em Go sobre <code>paste</code>, <code>hook</code> e <code>security</code>.
+      <code>paste</code> e <code>hook</code> são abertos (rate-limit por IP);
+      <code>security</code> exige um token. Este serviço é também a base do MCP:
+      tudo que o MCP faz, você pode fazer com <code>curl</code>.
+    </p>
+  </header>
+
+  <h2>Endpoints</h2>
+
+  <h3>paste <span class="pill open">sem auth</span></h3>
+
+  <p><span class="verb post">post</span><code>/v1/paste</code> — cria um paste descartável.</p>
+<pre>curl -X POST https://apps-api.gfonseca.site/v1/paste \
+  -H "Content-Type: application/json" \
+  -d '{"content":"segredo", "lang":"txt"}'</pre>
+
+  <p><span class="verb get">get</span><code>/v1/paste/{id}</code> — lê (e queima) o paste.</p>
+<pre>curl https://apps-api.gfonseca.site/v1/paste/abc123def456</pre>
+
+  <p><span class="verb del">del</span><code>/v1/paste/{id}</code> — remove com token opcional.</p>
+<pre>curl -X DELETE https://apps-api.gfonseca.site/v1/paste/abc123def456 \
+  -H "X-Delete-Token: ..."</pre>
+
+  <h3>hook <span class="pill open">sem auth</span></h3>
+
+  <p><span class="verb post">post</span><code>/v1/hook/buckets</code> — gera URL descartável.</p>
+<pre>curl -X POST https://apps-api.gfonseca.site/v1/hook/buckets</pre>
+
+  <p><span class="verb get">get</span><code>/v1/hook/buckets/{id}/requests</code> — lista capturas.</p>
+  <p><span class="verb get">get</span><code>/v1/hook/buckets/{id}/stream</code> — SSE das capturas em tempo real.</p>
+<pre>curl -N https://apps-api.gfonseca.site/v1/hook/buckets/abc.../stream</pre>
+
+  <p><span class="verb del">del</span><code>/v1/hook/buckets/{id}</code> — destrói o bucket.</p>
+
+  <h3>security <span class="pill auth">requer token</span></h3>
+
+  <p><span class="verb post">post</span><code>/v1/security/scans</code> — stream SSE com findings.</p>
+<pre>curl -N -X POST https://apps-api.gfonseca.site/v1/security/scans \
+  -H "Authorization: Bearer $TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"target":"example.com"}'</pre>
+
+  <h3>tokens <span class="pill open">sem auth</span></h3>
+
+  <p><span class="verb post">post</span><code>/v1/tokens</code> — gera token pra usar no <code>security</code>.</p>
+<pre>curl -X POST https://apps-api.gfonseca.site/v1/tokens \
+  -H "Content-Type: application/json" \
+  -d '{"label":"meu-laptop"}'</pre>
+
+  <h2>Limites</h2>
+  <p>
+    Sem token: <strong>60 requisições por hora por IP</strong>.
+    Com token: <strong>1000 requisições por hora por token</strong>.
+    Cada resposta traz <code>X-RateLimit-Limit</code>, <code>X-RateLimit-Window</code>
+    e <code>Retry-After</code> quando bate no teto.
+  </p>
+
+  <h2>Autenticação</h2>
+  <p>
+    Todas as rotas <span class="pill auth">requer token</span> esperam o header
+    <code>Authorization: Bearer &lt;token&gt;</code>. O token é um hex de 32 caracteres
+    (128 bits de entropia). Perdeu? Gera outro — não tem reset, não tem conta.
+  </p>
+
+  <h2>Transparência</h2>
+  <p>
+    Esta API não armazena os bodies das suas requisições.
+    Cada chamada é proxiada em memória pra uma das apps internas
+    (<code>paste</code>, <code>hook</code>, <code>security</code>) e descartada
+    imediatamente. Logs de acesso guardam só método, caminho, status e IP.
+    O código é open source: <a href="https://github.com/guizeira/apps-api">github.com/guizeira/apps-api</a>.
+  </p>
+
+  <p class="foot">
+    Parte da <a href="https://apps.gfonseca.site">GFONSECA Apps</a> suite ·
+    <a href="https://github.com/guizeira/apps-api">github</a> ·
+    rodando em VPS atrás do Cloudflare + Traefik.
+  </p>
+</main>
+</body>
+</html>

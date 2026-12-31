@@ -1,0 +1,34 @@
+# apps-api — thin HTTP facade over paste/hook/security, roteado pelo Traefik
+# da vps-edge em apps-api.gfonseca.site.
+name: apps-api
+
+services:
+  apps-api:
+    image: ghcr.io/guizeira/apps-api:latest
+    pull_policy: always
+    container_name: apps-api
+    restart: always
+
+    volumes:
+      - apps_api_data:/data  # persiste tokens.db entre restarts/rolls
+
+    labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network=prod_app_network"
+      - "traefik.http.routers.apps-api.rule=Host(`apps-api.gfonseca.site`)"
+      - "traefik.http.routers.apps-api.entrypoints=websecure"
+      - "traefik.http.routers.apps-api.tls=true"
+      - "traefik.http.routers.apps-api.tls.certresolver=le"
+      - "traefik.http.services.apps-api.loadbalancer.server.port=8080"
+      - "traefik.http.services.apps-api.loadbalancer.passHostHeader=true"
+
+    networks:
+      prod_app_network:
+        ipv4_address: 172.25.0.190
+
+volumes:
+  apps_api_data:
+
+networks:
+  prod_app_network:
+    external: true
