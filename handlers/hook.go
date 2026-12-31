@@ -4,11 +4,18 @@
 package handlers
 
 import (
+	"bytes"
 	"fmt"
 	"io"
 	"net/http"
 	"strings"
 )
+
+// hookPublicOrigin is the external hostname of the hook app. The upstream
+// container emits receiver_url and viewer_url strings that embed its own
+// base URL; because the facade's callers never see the internal docker IP
+// we rewrite those strings on the way out.
+const hookPublicOrigin = "https://hook.gfonseca.site"
 
 // hookCreateBucket mints a throwaway capture URL.
 func (d *Deps) hookCreateBucket(w http.ResponseWriter, r *http.Request) {
@@ -95,12 +102,27 @@ func (d *Deps) hookBucketByID(w http.ResponseWriter, r *http.Request) {
 
 // passthrough copies the upstream status, content-type and body into w. Used
 // for small JSON responses; for SSE use streamPassthrough.
+//
+// When the body is JSON from the hook upstream, it is rewritten in place so
+// internal docker addresses (http://172.25.0.170:8080) are replaced with
+// the public hostname before the caller ever sees them.
 func passthrough(w http.ResponseWriter, resp *http.Response) {
-	if ct := resp.Header.Get("Content-Type"); ct != "" {
+	ct := resp.Header.Get("Content-Type")
+	if ct != "" {
 		w.Header().Set("Content-Type", ct)
 	}
+	body, err := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
+	if err != nil {
+		writeError(w, http.StatusBadGateway, "read upstream body")
+		return
+	}
+	if strings.HasPrefix(ct, "application/json") {
+		body = bytes.ReplaceAll(body, []byte(hookUpstream), []byte(hookPublicOrigin))
+		// Keep Content-Length consistent after the rewrite.
+		w.Header().Set("Content-Length", fmt.Sprintf("%d", len(body)))
+	}
 	w.WriteHeader(resp.StatusCode)
-	_, _ = io.Copy(w, io.LimitReader(resp.Body, 1<<20))
+	_, _ = w.Write(body)
 }
 
 // streamPassthrough keeps the connection open and flushes bytes as they
