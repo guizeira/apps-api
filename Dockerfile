@@ -12,7 +12,7 @@ COPY . .
 RUN CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags="-s -w" -o /out/apps-api ./
 
 # ---- runtime ----
-FROM alpine:3.20
+FROM alpine:3.25
 RUN apk upgrade --no-cache && \
     apk add --no-cache ca-certificates tzdata && \
     addgroup -S app && adduser -S -G app app && \
