@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 
 # ---- builder ----
-FROM golang:1.23-alpine AS build
+FROM golang:1.27-alpine AS build
 WORKDIR /src
 # modernc.org/sqlite is pure Go but needs a C toolchain for a tiny stub only
 # on some platforms; alpine's musl-build base is enough here. CGO off keeps
